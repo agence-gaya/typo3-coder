@@ -2,3 +2,5 @@ parameters:
 	ignoreErrors:
 		-
 			identifier: missingType.iterableValue
+			# only reported from level 6, the default level is 5
+			reportUnmatched: false
