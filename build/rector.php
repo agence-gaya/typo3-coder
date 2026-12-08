@@ -5,7 +5,7 @@ declare(strict_types=1);
 use GAYA\Typo3Coder\Configuration\Overrides;
 use GAYA\Typo3Coder\Configuration\ProjectContext;
 use Rector\Config\RectorConfig;
-use Rector\Set\ValueObject\LevelSetList;
+use Rector\Configuration\RectorConfigBuilder;
 use Rector\Set\ValueObject\SetList;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
 use Ssch\TYPO3Rector\Configuration\Typo3Option;
@@ -15,15 +15,19 @@ use Ssch\TYPO3Rector\TYPO313\v4\MigratePluginContentElementAndPluginSubtypesRect
 
 $context = ProjectContext::current();
 $phpVersion = $context->phpVersion();
-$phpSet = LevelSetList::class . '::UP_TO_PHP_' . intdiv($phpVersion, 10000) . intdiv($phpVersion % 10000, 100);
-if (!defined($phpSet)) {
+$phpSetsArgument = 'php' . intdiv($phpVersion, 10000) . intdiv($phpVersion % 10000, 100);
+$supportedPhpSetsArguments = array_map(
+    static fn (ReflectionParameter $parameter): string => $parameter->getName(),
+    (new ReflectionMethod(RectorConfigBuilder::class, 'withPhpSets'))->getParameters(),
+);
+if (!in_array($phpSetsArgument, $supportedPhpSetsArguments, true)) {
     throw new RuntimeException('The installed Rector does not support PHP target ' . $phpVersion . '. Update Rector to support the running PHP version.');
 }
 
 $rectorConfigBuilder = RectorConfig::configure()
     ->withPaths($context->phpFiles())
     ->withPhpVersion($phpVersion)
-    ->withSets([constant($phpSet)])
+    ->withPhpSets(...[$phpSetsArgument => true])
     ->withSkip([
         $context->rootDir . '/**/node_modules/*',
     ])
